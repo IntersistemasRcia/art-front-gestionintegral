@@ -476,6 +476,9 @@ function CuentaCorrienteComercializador() {
             <Typography variant="body1" className={styles.notice}>
                 (*)Monto de la comisión sujeto a retenciones, la liquidación final le será enviada a su correo.
             </Typography>
+            <Typography variant="body1" className={styles.notice}>
+                (**)Para solicitar su cuenta corriente, comuníquese a administracion@artmutualrural.org.ar.
+            </Typography>
 
         </div>
     );
