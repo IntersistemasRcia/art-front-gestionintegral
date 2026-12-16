@@ -18,6 +18,7 @@ import { Person, Lock, Visibility, VisibilityOff, Mail } from "@mui/icons-materi
 import CustomButton from "@/utils/ui/button/CustomButton";
 import CustomModal from "@/utils/ui/form/CustomModal";
 import usuarioAPI from "@/data/usuarioAPI";
+import EnvironmentBanner from "@/components/EnvironmentBanner";
 import styles from "./Signin.module.css";
 
 export default function Signin() {
@@ -287,6 +288,8 @@ export default function Signin() {
                 Olvidaste la contraseña?
               </a>
             </Box>
+
+            <EnvironmentBanner location="login" />
           </Box>
         </Box>
       </Box>
