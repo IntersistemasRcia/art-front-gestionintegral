@@ -32,6 +32,8 @@ export interface ResultadoImportacion {
   total: number;
 }
 
+export const SECTOR_TAREAS_MAX_LENGTH = 250;
+
 export type OpcionesImportacionTrabajadores = {
   maxTrabajadores?: number;
   fechaCargaFormulario?: string;
@@ -366,6 +368,8 @@ export async function importarTrabajadoresDesdeExcel(
     // Validar Sector
     if (!sectorTareas) {
       erroresFila.push('Sector/Tareas es requerido');
+    } else if (sectorTareas.length > SECTOR_TAREAS_MAX_LENGTH) {
+      erroresFila.push(`Fila ${rowNumber}: el campo Sector/Tareas supera el máximo permitido de ${SECTOR_TAREAS_MAX_LENGTH} caracteres. Reduzca el texto y vuelva a importar`);
     }
 
     // Validar Fecha de Ingreso

@@ -16,6 +16,7 @@ import DataTableImport from '@/utils/ui/table/DataTable';
 import CustomModal from '@/utils/ui/form/CustomModal';
 import CustomModalMessage from '@/utils/ui/message/CustomModalMessage';
 import ArtAPI from '@/data/artAPI';
+import { SECTOR_TAREAS_MAX_LENGTH } from '@/utils/excelUtils';
 import styles from './FormularioRARGenerar.module.css';
 
 import ExcelImportSection from './ExcelImportSection';
@@ -28,6 +29,8 @@ dayjs.locale('es');
 const cuipFormatter = (v: any) => Formato.CUIP(v);
 
 const normalizarCuil = (v: string) => (v || '').replace(/\D/g, '');
+
+const MENSAJE_SECTOR_TAREAS_EXCEDIDO = `El campo Sector/Tareas admite hasta ${SECTOR_TAREAS_MAX_LENGTH} caracteres. Reduzca el texto para guardar`;
 
 interface CrearProps {
   cuit?: number;
@@ -757,6 +760,8 @@ React.useEffect(() => {
     // Validar Sector
     if (!sector || sector.trim() === '') {
       nuevosErrores.sector = 'El sector/tareas es requerido';
+    } else if (sector.trim().length > SECTOR_TAREAS_MAX_LENGTH) {
+      nuevosErrores.sector = MENSAJE_SECTOR_TAREAS_EXCEDIDO;
     }
 
     // Validar Fecha de Ingreso
@@ -1642,10 +1647,13 @@ React.useEffect(() => {
                 value={sector}
                 onChange={(e) => {
                   if (cantidadesCompletas) {
-                    setSector(e.target.value);
-                    // Limpiar error al escribir
-                    if (erroresCampos.sector) {
-                      setErroresCampos(prev => ({ ...prev, sector: '' }));
+                    const nuevoSector = e.target.value;
+                    setSector(nuevoSector);
+                    const errorSector = nuevoSector.trim().length > SECTOR_TAREAS_MAX_LENGTH
+                      ? MENSAJE_SECTOR_TAREAS_EXCEDIDO
+                      : '';
+                    if (erroresCampos.sector !== errorSector) {
+                      setErroresCampos(prev => ({ ...prev, sector: errorSector }));
                     }
                   }
                 }}
