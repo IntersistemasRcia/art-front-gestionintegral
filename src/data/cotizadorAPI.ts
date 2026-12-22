@@ -181,6 +181,8 @@ export type CotizacionGenerarDTO = {
 //#endregion Types
 
 export class CotizadorAPIClass extends ExternalAPI {
+
+  //el basepath se utiliza en 
   readonly basePath = process.env.NEXT_PUBLIC_API_COTIZADOR_URL || 'http://arttest.intersistemas.ar:8686';
   readonly basePathRefEvolucionFFEP = process.env.NEXT_PUBLIC_API_URL || 'http://fallback-prod.url';
 
