@@ -506,6 +506,14 @@ function paginateBlockHeights(
   return pages.length > 0 ? pages : DEFAULT_PAGE_GROUPS;
 }
 
+// html2canvas mide la línea base de cada fuente con un <img> inline; el preflight de
+// Tailwind (img { display: block }) rompe esa medición y desplaza el texto hacia abajo.
+function fixHtml2CanvasTextBaseline(clonedDocument: Document): void {
+  const style = clonedDocument.createElement("style");
+  style.textContent = "img { display: inline-block; }";
+  clonedDocument.head.appendChild(style);
+}
+
 async function waitForImagesAndFonts(root: HTMLElement): Promise<void> {
   if (typeof document !== "undefined" && document.fonts?.ready) {
     await document.fonts.ready;
@@ -556,6 +564,7 @@ const generatePdfFromHtml = async (
         scale: 2,
         useCORS: true,
         backgroundColor: "#ffffff",
+        onclone: fixHtml2CanvasTextBaseline,
       });
 
       const imgWmm = canvas.width / (PX_PER_MM * 2);
