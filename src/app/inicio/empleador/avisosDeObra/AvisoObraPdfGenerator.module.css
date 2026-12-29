@@ -1,20 +1,40 @@
-
 .screenContainer {
-  display: table-column;
+  display: flex;
+  flex-direction: column;
   background: var(--grisClaroClaro);
-  min-height: 100vh;
+  min-height: 100%;
   padding: 20px;
-  justify-content: center;
+  align-items: center;
+  position: relative;
 }
 
 .buttonContainer {
+  width: 794px;
+  max-width: 100%;
   display: flex;
-  justify-content: right;
-  text-align: center;
+  justify-content: flex-end;
   margin-bottom: 12px;
 }
 
-/* ================= ===== PDF ROOT ===== ================= */
+/* ================= MEDICIÓN OCULTA PARA PAGINADO ================= */
+
+.measureContainer {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 738px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--blanco);
+  font-family: var(--font);
+}
+
+.measureBlock {
+  width: 100%;
+}
+
+/* ================= PDF ROOT & HOJA A4 ================= */
 
 .pdfRoot {
   display: flex;
@@ -23,55 +43,116 @@
   align-items: center;
 }
 
-/* ================= PAGE ================= */
-
 .page {
   width: 794px;
-  height: 1123px;
+  min-height: 1123px;
+  flex-shrink: 0;
   box-sizing: border-box;
-  background: white;
-  padding: 20px;
+  background: var(--blanco);
+  color: var(--negro);
+  font-family: var(--font);
+  padding: 24px 28px;
   border: 1px solid #dcdcdc;
+  display: flex;
+  flex-direction: column;
 }
 
-.title {
-  text-align: center;
-  font-weight: 900;
-  font-size: 18px;
-  margin-bottom: 6px;
+/* ================= CABECERA INSTITUCIONAL ART MUTUAL RURAL ================= */
+
+.institutionalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1.5px solid #83BC00;
+  gap: 16px;
+}
+
+.headerLogoWrapper {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.headerLogo {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.headerInstitutionalData {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--grisOscuro);
+}
+
+/* ================= CUERPO Y PIE DE PÁGINA ================= */
+
+.pageBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pageFooter {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--grisClaro);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 10px;
+  color: var(--grisOscuro);
 }
 
 .pageNumber {
   text-align: right;
-  font-size: 10px;
-  color: var(--gris);
-  margin-top: 8px;
+  font-weight: 700;
+  color: var(--grisOscuro);
 }
 
-.line {
-  height: 6px;
-  border-top: 2px solid var(--grisOscuro);
-  margin-bottom: 10px;
-}
+/* ================= TÍTULO PRINCIPAL Y FRANJAS DE SECCIÓN (ESTILO RGRL) ================= */
 
-/* ================= SECTION TITLE ================= */
-
-.sectionTitle {
-  background: var(--naranjaClaroClaro);
-  border: 1px solid var(--grisOscuro);
-  padding: 6px;
+.title {
   text-align: center;
   font-weight: 800;
-  font-size: 13px;
-  margin: 8px 0;
+  font-size: 16px;
+  color: var(--negro);
+  letter-spacing: 0.4px;
+  margin: 0 0 6px 0;
 }
 
-/* ================= GRID HELPERS ================= */
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionTitle {
+  background-color: #83BC00;
+  color: var(--blanco);
+  padding: 5px 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+/* ================= GRILLAS ================= */
 
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .grid3 {
@@ -83,17 +164,24 @@
 .grid4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
-/* ================= FIELD ================= */
+.tipoActividadGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.3fr 1.3fr;
+  gap: 8px;
+}
+
+/* ================= CAMPOS (ESTILO TABLA RGRL) ================= */
 
 .fieldWrapper {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--grisOscuro);
-  padding: 4px;
-  min-height: 40px;
+  border: 1px solid #777777;
+  background: var(--blanco);
+  padding: 5px 7px;
+  min-height: 38px;
   box-sizing: border-box;
 }
 
@@ -102,92 +190,139 @@
 }
 
 .fieldLabel {
-  font-size: 10px;
-  color: var(--gris);
+  font-size: 9.5px;
+  color: var(--grisOscuro);
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.15px;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .fieldValue {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  min-height: 18px;
+  color: var(--negro);
+  min-height: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
-/* ================= CHECKBOX ================= */
+/* ================= CHECKBOXES ================= */
 
 .checkboxItem {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  font-size: 9px;
-  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--negro);
 }
 
 .checkboxBox {
   width: 12px;
   height: 12px;
-  border: 1px solid black;
+  min-width: 12px;
+  border: 1px solid #777777;
+  border-radius: 2px;
+  background: var(--blanco);
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-top: 1px;
+  box-sizing: border-box;
 }
 
 .checkboxChecked {
-  background: var(--verde);
+  background-color: #83BC00;
+  border-color: var(--verdeOscuro);
 }
 
-.checkboxTick {
-  color: white;
-  font-size: 10px;
-  font-weight: bold;
-  line-height: 3;
-  margin-bottom: 5px;
+.checkboxTickSvg {
+  width: 9px;
+  height: 9px;
+  display: block;
+}
+
+.checkboxLabel {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* ================= RESOLUCIÓN ================= */
 
 .resolContainer {
-  border: 1px solid var(--grisOscuro);
-  padding: 4px;
+  border: 1px solid #777777;
+  background: var(--blanco);
+  padding: 4px 6px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
+  min-height: 36px;
+  box-sizing: border-box;
 }
 
 .resolChecks {
   display: flex;
-  gap: 12px;
-  margin-top: 4px;
+  gap: 10px;
+  margin-top: 2px;
+  flex-wrap: wrap;
 }
 
-/* ================= BLOCK ================= */
+/* ================= SUB-BLOQUES CON CABECERA SECUNDARIA RGRL (#e9f2e2) ================= */
 
 .block {
-  border: 1px solid var(--grisOscuro);
-  padding: 8px;
+  border: 1px solid #777777;
+  background: var(--blanco);
+  display: flex;
+  flex-direction: column;
 }
 
 .blockTitle {
-  font-size: 12px;
-  font-weight: 800;
-  margin-bottom: 6px;
+  background-color: #e9f2e2;
+  border-bottom: 1px solid #777777;
+  color: var(--negro);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  text-transform: uppercase;
 }
 
-/* ================= ACTIVIDADES EXTRA ================= */
+.blockContent {
+  padding: 6px 7px;
+}
+
+.activitiesBox {
+  border: 1px solid #777777;
+  background: var(--blanco);
+  padding: 7px 8px;
+}
+
+/* ================= OTRAS ACTIVIDADES ================= */
 
 .otherActivitiesBox {
-  border: 1px solid var(--grisOscuro);
-  padding: 6px;
-  margin-top: 10px;
+  border: 1px solid #777777;
+  background: var(--blanco);
+  display: flex;
+  flex-direction: column;
 }
 
 .otherActTitle {
+  background-color: #e9f2e2;
+  border-bottom: 1px solid #777777;
+  color: var(--negro);
+  font-size: 10px;
   font-weight: 700;
-  margin-bottom: 4px;
+  padding: 3px 7px;
 }
 
 .otherActText {
+  padding: 6px 8px;
   white-space: pre-wrap;
-  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--negro);
+  min-height: 28px;
 }
