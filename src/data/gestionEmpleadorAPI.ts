@@ -1,8 +1,7 @@
 import useSWR, { Fetcher, SWRConfiguration } from "swr";
-import useSWRMutation, { SWRMutationConfiguration } from "swr/mutation";
 import { ExternalAPI } from "./api";
 import { token } from "./usuarioAPI";
-import Persona, { Parameters } from "@/app/inicio/empleador/cobertura/types/persona";
+import Persona from "@/app/inicio/empleador/cobertura/types/persona";
 import dayjs from "dayjs";
 import { toURLSearch } from "@/utils/utils";
 import { useAuth } from '@/data/AuthContext';
@@ -14,6 +13,11 @@ const tokenizable = token.configure();
 const getCurrentPeriodo = (): number => {
   return Number(dayjs().subtract(2, 'month').format('YYYYMM'));
 };
+
+const normalizeRefCIIU = (item: RefCIIU): RefCIIU => ({
+  ...item,
+  ciiuRev2: item.ciiuRev2 ?? item.ciiurev2,
+});
 
 /** Reexport de tipos SVCC definidos en svccAPI. */
 export type {
@@ -124,11 +128,13 @@ export type {
 
 //#region Types RefCIIU
 export type RefCIIU = {
-  id: number;
+  interno?: number;
+  id?: number;
   ciiuRev4?: number;
   descripcionRev4?: string;
   descripcionEquivalencia4?: string;
   ciiuRev2?: number;
+  ciiurev2?: number;
   descripcionRev2?: string;
   codigo?: number;
   nivel1Fija?: number;
@@ -140,6 +146,46 @@ export type RefCIIU = {
   nivel4Fija?: number;
   nivel4Variable?: number;
 }
+
+export type AfiliadosCuentaCorrienteParams = {
+  CUIT?: number;
+  Periodo?: number;
+  Page?: string;
+  Sort?: string;
+};
+
+export type VEmpleadorSiniestrosParams = {
+  cuit?: number;
+};
+
+export type VEmpleadorSiniestrosInstanciasParams = {
+  denunciaNro?: number;
+};
+
+export type VSiniestrosEmpleador = {
+  denunciaNro?: number | null;
+  siniestroNro?: number | null;
+  empCuit?: number | null;
+  trabCuil?: number | null;
+  trabNombre?: string | null;
+  establecimiento?: string | null;
+  tipoSiniestro?: string | null;
+  siniestroFechaHora?: string | null;
+  diagnostico?: string | null;
+  siniestroCategoria?: string | null;
+  proximoControlMedicoFechaHora?: string | null;
+  prestador?: string | null;
+  altaMedicaFecha?: string | null;
+};
+
+export type VSiniestrosEmpleadorInstancia = {
+  denunciaNro?: number | null;
+  fechaHoraInstancia?: string | null;
+  tipoInstancia?: string | null;
+  comentarioInstancia?: string | null;
+  estadoInstancia?: string | null;
+  proximoControlMedicoFechaHora?: string | null;
+};
 
 //#region Types RefCIIU - List
 export type RefCIIUListSWRKey = [url: string, token: string];
@@ -157,42 +203,40 @@ export type RefCIIUReadOptions = SWRConfiguration<RefCIIU, AxiosError, Fetcher<R
 
 export class GestionEmpleadorAPIClass extends ExternalAPI {
 
-  readonly basePath = process.env.NEXT_PUBLIC_API_EMPLEADOR_URL || 'http://fallback-prod.url';
+  readonly basePath = process.env.NEXT_PUBLIC_API_ART_URL || 'http://fallback-prod.url';
 
-  //#region AfiliadoCuentaCorriente
-  readonly getPersonalURL = (params: Parameters = {}) => {
-
-    params.CUIT ??= useAuth().user?.empresaCUIT ?? 0;
-    params.periodo ??= getCurrentPeriodo();
-    params.page ??= "1,1";
-    return this.getURL({ path: "/api/AfiliadoCuentaCorriente/", search: toURLSearch(params) }).toString();
+  //#region AfiliadosCuentaCorriente
+  readonly getPersonalURL = (params: AfiliadosCuentaCorrienteParams = {}) => {
+    const search: AfiliadosCuentaCorrienteParams = {
+      CUIT: params.CUIT ?? useAuth().user?.empresaCUIT ?? 0,
+      Periodo: params.Periodo ?? getCurrentPeriodo(),
+      Page: params.Page ?? "1,1",
+      ...(params.Sort ? { Sort: params.Sort } : {}),
+    };
+    return this.getURL({ path: "/api/AfiliadosCuentaCorriente", search: toURLSearch(search) }).toString();
   };
-  getPersonal = async (params: Parameters = {}) => tokenizable.get<Persona[]>(
+  getPersonal = async (params: AfiliadosCuentaCorrienteParams = {}) => tokenizable.get<Persona[]>(
     this.getPersonalURL(params),
   ).then(({ data }) => data);
 
-  useGetPersonal = (params: Parameters = {}) => useSWR(
+  useGetPersonal = (params: AfiliadosCuentaCorrienteParams = {}) => useSWR(
     [this.getPersonalURL(params), token.getToken()], () => this.getPersonal(params),
     {
-      revalidateOnFocus: false,// No volver a revalidar al volver al foco, reconectar o al montar si ya hay cache
+      revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      //revalidateOnMount: false,
-      //dedupingInterval: // Tiempo en ms durante el cual SWR deduplica solicitudes iguales (evita re-fetch frecuente) 1000 * 60 * 60, // 1 hora (ajusta si hace falta)
-      // Si quieres que la clave no dispare fetch hasta que exista token, puedes usar: (token.getToken() ? key : null)
     }
   );
   //#endregion
 
   //#region SiniestrosEmpleador
-  readonly getVEmpleadorSiniestrosURL = (params: Parameters = {}) => {
+  readonly getVEmpleadorSiniestrosURL = (params: VEmpleadorSiniestrosParams = {}) => {
     return this.getURL({ path: "/api/VEmpleadorSiniestros", search: toURLSearch(params) }).toString();
   };
-  getVEmpleadorSiniestros = async (params: Parameters = {}) => tokenizable.get(
+  getVEmpleadorSiniestros = async (params: VEmpleadorSiniestrosParams = {}) => tokenizable.get<VSiniestrosEmpleador[]>(
     this.getVEmpleadorSiniestrosURL(params),
   ).then(({ data }) => data);
-  useGetVEmpleadorSiniestros = (params: Parameters = {}) => {
-    // Solo hacer fetch si hay CUIT en los parámetros
-    const hasCUIT = params?.CUIT != null && params.CUIT !== 0;
+  useGetVEmpleadorSiniestros = (params: VEmpleadorSiniestrosParams = {}) => {
+    const hasCUIT = params.cuit != null && params.cuit !== 0;
     const swrKey = hasCUIT ? [this.getVEmpleadorSiniestrosURL(params), token.getToken()] : null;
     return useSWR(
       swrKey,
@@ -205,23 +249,22 @@ export class GestionEmpleadorAPIClass extends ExternalAPI {
   };
   //#endregion
 
-  //#region SiniestrosEmpleador
-  readonly getVEmpleadorSiniestrosInstanciasURL = (params: Parameters = {}) => {
-    params.CUIT ??= useAuth().user?.empresaCUIT ?? 0;
+  //#region SiniestrosEmpleadorInstancias
+  readonly getVEmpleadorSiniestrosInstanciasURL = (params: VEmpleadorSiniestrosInstanciasParams = {}) => {
     return this.getURL({ path: "/api/VEmpleadorSiniestrosInstancias", search: toURLSearch(params) }).toString();
   };
-  getVEmpleadorSiniestrosInstancias = async (params: Parameters = {}) => tokenizable.get(
+  getVEmpleadorSiniestrosInstancias = async (params: VEmpleadorSiniestrosInstanciasParams = {}) => tokenizable.get<VSiniestrosEmpleadorInstancia[]>(
     this.getVEmpleadorSiniestrosInstanciasURL(params),
   ).then(({ data }) => data);
-  useGetVEmpleadorSiniestrosInstancias = (params: Parameters = {}) => {
-    // Solo hacer fetch si hay CUIT en los parámetros
-    const hasCUIT = params?.CUIT != null && params.CUIT !== 0;
-    const swrKey = hasCUIT ? [this.getVEmpleadorSiniestrosInstanciasURL(params), token.getToken()] : null;
+  useGetVEmpleadorSiniestrosInstancias = (params: VEmpleadorSiniestrosInstanciasParams = {}) => {
+    const denunciaNro = Number(params.denunciaNro ?? 0);
+    const swrKey = denunciaNro > 0
+      ? [this.getVEmpleadorSiniestrosInstanciasURL({ denunciaNro }), token.getToken()]
+      : null;
     return useSWR(
       swrKey,
-      () => this.getVEmpleadorSiniestrosInstancias(params),
+      () => this.getVEmpleadorSiniestrosInstancias({ denunciaNro }),
       {
-        // No volver a revalidar al volver al foco, reconectar o al montar si ya hay cache
         revalidateOnFocus: false,
         revalidateOnReconnect: false,
       }
@@ -234,7 +277,7 @@ export class GestionEmpleadorAPIClass extends ExternalAPI {
   readonly refCIIUURL = this.getURL({ path: "/api/RefCIIU" }).toString();
   refCIIU = async () => tokenizable.get<RefCIIU[]>(
     this.refCIIUURL
-  ).then(({ data }) => data);
+  ).then(({ data }) => data.map(normalizeRefCIIU));
   swrRefCIIUList: {
     key: RefCIIUListSWRKey,
     fetcher: (key: RefCIIUListSWRKey) => Promise<RefCIIU[]>
@@ -250,7 +293,7 @@ export class GestionEmpleadorAPIClass extends ExternalAPI {
   readonly refCIIUReadURL = ({ pId }: RefCIIUReadParams) => this.getURL({ path: `/api/RefCIIU/${pId}` }).toString();
   refCIIUReadRead = async (params: RefCIIUReadParams) => tokenizable.get<RefCIIU>(
     this.refCIIUReadURL(params)
-  ).then(({ data }) => data);
+  ).then(({ data }) => normalizeRefCIIU(data));
   swrRefCIIURead: {
     key: (params: RefCIIUReadParams) => RefCIIUReadSWRKey,
     fetcher: (key: RefCIIUReadSWRKey) => Promise<RefCIIU>

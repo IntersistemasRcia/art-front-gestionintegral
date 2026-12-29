@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/es';
 
-import gestionEmpleadorAPI from '@/data/gestionEmpleadorAPI';
-import type { Parameters } from '@/app/inicio/empleador/cobertura/types/persona';
+import gestionEmpleadorAPI, { type VSiniestrosEmpleadorInstancia } from '@/data/gestionEmpleadorAPI';
 
 import DataTable from '@/utils/ui/table/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -103,7 +102,6 @@ export default function SiniestrosPage() {
   const pathname = usePathname();
   const [empresaSeleccionada, setEmpresaSeleccionada] = useState<Empresa | null>(null);
   const [selectedDenuncia, setSelectedDenuncia] = useState<number | null>(null);
-  const [selectedDenunciaCuit, setSelectedDenunciaCuit] = useState<number | undefined>(undefined);
 
   const cuitQuery = searchParams.get('cuit') ?? searchParams.get('cuil') ?? '';
   const cuitDesdeQuery = normalizeDigits(cuitQuery);
@@ -184,7 +182,6 @@ export default function SiniestrosPage() {
   // Limpiar la denuncia seleccionada cuando cambia el CUIT (empresa/forzado)
   useEffect(() => {
     setSelectedDenuncia(null);
-    setSelectedDenunciaCuit(undefined);
   }, [cuitFinalStr]);
 
   const handleEmpresaChange = (
@@ -210,38 +207,23 @@ export default function SiniestrosPage() {
 
   const tieneFiltroAplicado = Boolean(filtroIdParam && filtroNombreParam);
 
-  const cuitParaInstancias = cuitFinal ?? selectedDenunciaCuit;
-  const instanciasParams: Parameters = cuitParaInstancias ? { CUIT: cuitParaInstancias } : {};
-  if (selectedDenuncia != null && cuitParaInstancias) {
-    (instanciasParams as any).Denuncia = selectedDenuncia;
-  }
-
   const {
     data: instanciasData,
     isLoading: isLoadingInst,
     error: errorInst,
-  } = gestionEmpleadorAPI.useGetVEmpleadorSiniestrosInstancias(instanciasParams);
+  } = gestionEmpleadorAPI.useGetVEmpleadorSiniestrosInstancias(
+    selectedDenuncia != null ? { denunciaNro: selectedDenuncia } : {}
+  );
 
   // Carga instancias de esa denuncia (como antes: denunciaNro o siniestroNro para abrir el panel)
   const handleRowClick = (row: SiniestroItem) => {
     const den = Number(row.denunciaNro ?? 0) || Number(row.siniestroNro ?? 0);
-    const cuitFilaRaw =
-      (row as any)?.empCUIT ??
-      (row as any)?.empCuit ??
-      (row as any)?.CUIT ??
-      (row as any)?.Cuit ??
-      (row as any)?.cuit ??
-      0;
-    const cuitFila = Number(normalizeDigits(cuitFilaRaw));
-    if (den) {
-      setSelectedDenuncia(den);
-      setSelectedDenunciaCuit(Number.isFinite(cuitFila) && cuitFila > 0 ? cuitFila : undefined);
-    }
+    if (den) setSelectedDenuncia(den);
   };
 
   const instanciasRows: InstanciaSiniestro[] = useMemo(() => {
     if (!Array.isArray(instanciasData)) return [];
-    return (instanciasData as any[]).map((it) => ({
+    return instanciasData.map((it: VSiniestrosEmpleadorInstancia) => ({
       denunciaNro: Number(it.denunciaNro ?? 0),
       fechaHoraInstancia: it.fechaHoraInstancia ?? null,
       tipoInstancia: typeof it.tipoInstancia === 'string' ? it.tipoInstancia.trim() : it.tipoInstancia ?? null,
