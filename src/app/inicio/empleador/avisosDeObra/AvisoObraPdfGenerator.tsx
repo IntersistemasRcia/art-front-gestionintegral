@@ -506,12 +506,26 @@ function paginateBlockHeights(
   return pages.length > 0 ? pages : DEFAULT_PAGE_GROUPS;
 }
 
-// html2canvas mide la línea base de cada fuente con un <img> inline; el preflight de
-// Tailwind (img { display: block }) rompe esa medición y desplaza el texto hacia abajo.
-function fixHtml2CanvasTextBaseline(clonedDocument: Document): void {
-  const style = clonedDocument.createElement("style");
-  style.textContent = "img { display: inline-block; }";
-  clonedDocument.head.appendChild(style);
+// html2canvas 1.4.1 mide la línea base en el documento visible (no en el clon) con un
+// <img> de 1x1 junto al texto de prueba. El preflight de Tailwind (img { display: block;
+// height: auto }) saca esa imagen de la línea y el texto del PDF queda desplazado hacia abajo.
+function enableHtml2CanvasFontMetricsFix(): () => void {
+  const style = document.createElement("style");
+  style.setAttribute("data-aviso-obra-font-metrics", "true");
+  style.textContent = [
+    'img[width="1"][height="1"] {',
+    "display: inline-block !important;",
+    "vertical-align: baseline !important;",
+    "width: 1px !important;",
+    "height: 1px !important;",
+    "max-width: none !important;",
+    "max-height: none !important;",
+    "}",
+  ].join("");
+  document.head.appendChild(style);
+  return () => {
+    style.remove();
+  };
 }
 
 async function waitForImagesAndFonts(root: HTMLElement): Promise<void> {
@@ -556,44 +570,48 @@ const generatePdfFromHtml = async (
     const marginMM = 8;
 
     const pages = Array.from(root.children) as HTMLElement[];
+    const restoreFontMetrics = enableHtml2CanvasFontMetricsFix();
 
-    for (let i = 0; i < pages.length; i++) {
-      const pageEl = pages[i];
+    try {
+      for (let i = 0; i < pages.length; i++) {
+        const pageEl = pages[i];
 
-      const canvas = await html2canvas(pageEl, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        onclone: fixHtml2CanvasTextBaseline,
-      });
+        const canvas = await html2canvas(pageEl, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+        });
 
-      const imgWmm = canvas.width / (PX_PER_MM * 2);
-      const imgHmm = canvas.height / (PX_PER_MM * 2);
+        const imgWmm = canvas.width / (PX_PER_MM * 2);
+        const imgHmm = canvas.height / (PX_PER_MM * 2);
 
-      if (i > 0) pdf.addPage();
+        if (i > 0) pdf.addPage();
 
-      const availableW = pdfW - marginMM * 2;
-      const availableH = pdfH - marginMM * 2;
-      const scale = Math.min(availableW / imgWmm, availableH / imgHmm);
+        const availableW = pdfW - marginMM * 2;
+        const availableH = pdfH - marginMM * 2;
+        const scale = Math.min(availableW / imgWmm, availableH / imgHmm);
 
-      const drawW = imgWmm * scale;
-      const drawH = imgHmm * scale;
-      const x = (pdfW - drawW) / 2;
-      const y = marginMM;
+        const drawW = imgWmm * scale;
+        const drawH = imgHmm * scale;
+        const x = (pdfW - drawW) / 2;
+        const y = marginMM;
 
-      pdf.addImage(
-        canvas.toDataURL("image/png", 1.0),
-        "PNG",
-        x,
-        y,
-        drawW,
-        drawH,
-        undefined,
-        "FAST"
-      );
+        pdf.addImage(
+          canvas.toDataURL("image/png", 1.0),
+          "PNG",
+          x,
+          y,
+          drawW,
+          drawH,
+          undefined,
+          "FAST"
+        );
+      }
+
+      pdf.save(filename);
+    } finally {
+      restoreFontMetrics();
     }
-
-    pdf.save(filename);
   } catch (err) {
     console.error("Error generando PDF:", err);
   } finally {
